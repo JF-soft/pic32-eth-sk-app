@@ -11,12 +11,15 @@
 #include <zephyr/drivers/gpio.h>
 #include <zephyr/net/net_if.h>
 #include <zephyr/net/net_ip.h>
+#include <zephyr/net/dhcpv4.h>
 #include <zephyr/sys/printk.h>
 
 #define SLEEP_TIME_MS 1000
 #define LED0_NODE DT_ALIAS(led0)
 
 static const struct gpio_dt_spec led = GPIO_DT_SPEC_GET(LED0_NODE, gpios);
+
+static bool dhcp_started;
 
 static void net_status(void)
 {
@@ -27,6 +30,10 @@ static void net_status(void)
 	if (iface == NULL) {
 		printk("ETH: no iface\n");
 		return;
+	}
+	if (!dhcp_started && net_if_is_up(iface)) {
+		net_dhcpv4_start(iface);
+		dhcp_started = true;
 	}
 	ipv4 = iface->config.ip.ipv4;
 	if (ipv4 != NULL && ipv4->unicast[0].ipv4.addr_type != NET_ADDR_ANY) {
